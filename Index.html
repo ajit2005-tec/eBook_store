@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Modern eBook Store - Discover, Buy & Read Instantly</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Razorpay Checkout JS -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background-color: #d1d5db; border-radius: 10px; }
+    ::-webkit-scrollbar-track { background: #f3f4f6; }
+    body { font-family: 'Inter', sans-serif; background-color: #f9fafb; scroll-behavior: smooth; }
+    .primary-color { background-color: #0D9488; }
+    .primary-text { color: #0D9488; }
+    .primary-border { border-color: #0D9488; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <header class="sticky top-0 z-50 bg-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <a href="#" onclick="router.navigate('home')" class="flex items-center space-x-2">
+          <i data-lucide="book-open-text" class="w-6 h-6 primary-text"></i>
+          <span class="text-2xl font-bold primary-text">eBook<span class="text-gray-800">Store</span></span>
+        </a>
+        <nav class="hidden md:flex space-x-8 font-medium text-gray-600">
+          <a href="#" onclick="router.navigate('home')" class="hover:text-gray-900 transition duration-150">Home</a>
+          <a href="#" class="hover:text-gray-900 transition duration-150">Categories</a>
+          <a href="#" class="hover:text-gray-900 transition duration-150">Contact</a>
+        </nav>
+
+        <div class="flex items-center space-x-4">
+          <button class="text-gray-600 hover:text-gray-900 transition duration-150 p-2 rounded-full" onclick="toggleSearch()">
+            <i data-lucide="search" class="w-5 h-5"></i>
+          </button>
+
+          <div class="relative">
+            <button id="cart-btn" class="text-gray-600 hover:text-gray-900 transition duration-150 p-2 rounded-full relative" onclick="router.navigate('checkout')">
+              <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            </button>
+            <span id="cart-count" class="absolute -top-1 -right-1 text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full primary-color text-white hidden">0</span>
+          </div>
+
+          <button id="mobile-menu-btn" class="md:hidden text-gray-600 hover:text-gray-900 p-2 rounded-full" onclick="toggleMobileMenu()">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="search-collapse" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 hidden">
+      <input type="text" id="global-search" onkeyup="if(appState.currentView === 'home') renderHomePage();" placeholder="Search by title, author, or category..."
+             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 shadow-sm">
+    </div>
+
+    <nav id="mobile-menu" class="md:hidden py-2 space-y-1 px-4 border-t border-gray-100 hidden">
+      <a href="#" onclick="router.navigate('home'); toggleMobileMenu();" class="block py-2 text-gray-700 hover:bg-gray-50 transition duration-150 rounded-lg px-4">Home</a>
+      <a href="#" class="block py-2 text-gray-700 hover:bg-gray-50 transition duration-150 rounded-lg px-4">Categories</a>
+      <a href="#" class="block py-2 text-gray-700 hover:bg-gray-50 transition duration-150 rounded-lg px-4">Contact</a>
+      <a href="#" onclick="router.navigate('checkout'); toggleMobileMenu();" class="block py-2 text-gray-700 hover:bg-gray-50 transition duration-150 rounded-lg px-4 font-semibold">View Cart</a>
+    </nav>
+  </header>
+
+  <main id="app-content" class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8"></main>
+
+  <footer class="bg-gray-800 text-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center">
+      <p class="text-sm">&copy; 2025 Modern eBook Store. All rights reserved. | Designed with 🤍 using Tailwind CSS.</p>
+      <div class="flex justify-center space-x-4 mt-4">
+        <a href="#" class="text-gray-400 hover:text-white transition duration-150"><i data-lucide="twitter" class="w-5 h-5"></i></a>
+        <a href="#" class="text-gray-400 hover:text-white transition duration-150"><i data-lucide="linkedin" class="w-5 h-5"></i></a>
+        <a href="#" class="text-gray-400 hover:text-white transition duration-150"><i data-lucide="github" class="w-5 h-5"></i></a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // --- DATA LAYER ---
+    const MOCK_BOOKS = [
+      {
+        id: 1,
+        title: "The Python Masterclass",
+        author: "Alex K.",
+        price: 29.99,
+        category: "Programming",
+        rating: 4.8,
+        description: "A comprehensive guide to mastering modern Python development, from basics to advanced asynchronous programming and data science.",
+        pdfurl: "/pdfs/python-masterclass.pdf" // <-- Set your real PDF path here
+      },
+      { id: 2, title: "Self-Discipline in 10 Days", author: "Dr. L. Finch", price: 14.50, category: "Self-Help", rating: 4.5, description: "Unlock your potential with practical exercises." , pdfurl: "/pdfs/self-discipline.pdf"},
+      { id: 3, title: "The Cosmic Traveler", author: "Elara Vane", price: 19.99, category: "Novel", rating: 4.9, description: "A thrilling science fiction novel about humanity's first interstellar voyage." , pdfurl: "" },
+      { id: 4, title: "Modern CSS Grid & Flex", author: "Jane Doe", price: 24.99, category: "Programming", rating: 4.6, description: "The essential front-end handbook for building responsive layouts." , pdfurl: "/pdfs/css-grid-flex.pdf"},
+      { id: 5, title: "Mindful Living", author: "Kira S.", price: 12.00, category: "Self-Help", rating: 4.2, description: "Simple techniques for reducing stress." , pdfurl: "" },
+      { id: 6, title: "The Ancient Empire", author: "Marcus R.", price: 21.99, category: "Novel", rating: 4.7, description: "An epic historical fantasy saga." , pdfurl: "" }
+    ];
+
+    // Replace this with your Razorpay key_id (DO NOT put key_secret here)
+    // Example: const RAZORPAY_KEY = 'rzp_live_...';
+    const RAZORPAY_KEY = 'rzp_test_rYhU64hRTYU7Fw';
+
+    // Backend endpoint to create order (you'll implement this server-side)
+    const CREATE_ORDER_ENDPOINT = '/create-order'; // <-- replace if your server endpoint differs
+
+    // --- STATE MANAGEMENT ---
+    const appState = { currentView: 'home', selectedBookId: null };
+
+    const router = {
+      navigate(view, data) {
+        appState.currentView = view;
+        if (view === 'details') appState.selectedBookId = data.bookId;
+        else appState.selectedBookId = null;
+        renderApp();
+        const menu = document.getElementById('mobile-menu');
+        if (menu && !menu.classList.contains('hidden')) toggleMobileMenu();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    // --- CART / LOCAL STORAGE ---
+    function getCart() {
+      const cart = localStorage.getItem('ebookStoreCart');
+      return cart ? JSON.parse(cart) : [];
+    }
+    function saveCart(cart) {
+      localStorage.setItem('ebookStoreCart', JSON.stringify(cart));
+      updateCartUI();
+    }
+    function addToCart(bookId) {
+      const cart = getCart();
+      const book = MOCK_BOOKS.find(b => b.id === bookId);
+      if (book && !cart.find(item => item.id === bookId)) {
+        cart.push(book);
+        saveCart(cart);
+        showToast(`Added "${book.title}" to cart!`);
+      } else if (book) {
+        showToast(`"${book.title}" is already in your cart.`);
+      }
+    }
+    function removeFromCart(bookId) {
+      const cart = getCart();
+      const newCart = cart.filter(item => item.id !== bookId);
+      saveCart(newCart);
+      if (appState.currentView === 'checkout') renderCheckoutPage();
+      showToast('Item removed from cart.');
+    }
+    function clearCart() { localStorage.removeItem('ebookStoreCart'); updateCartUI(); }
+
+    function updateCartUI() {
+      const cart = getCart();
+      const countEl = document.getElementById('cart-count');
+      if (cart.length > 0) {
+        countEl.textContent = cart.length;
+        countEl.classList.remove('hidden');
+      } else { countEl.classList.add('hidden'); }
+      lucide.createIcons();
+    }
+
+    // --- UTILITY ---
+    function showToast(message) {
+      const toastId = 'app-toast';
+      let toast = document.getElementById(toastId);
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = toastId;
+        toast.className = 'fixed top-20 right-4 p-3 bg-teal-600 text-white rounded-lg shadow-xl transition-opacity duration-300 z-[100] opacity-0';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.classList.remove('opacity-0'); toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100'); toast.classList.add('opacity-0');
+        setTimeout(() => { if (toast && toast.parentNode) toast.parentNode.removeChild(toast); }, 300);
+      }, 3000);
+    }
+
+    function toggleSearch() {
+      const searchEl = document.getElementById('search-collapse');
+      searchEl.classList.toggle('hidden');
+      if (!searchEl.classList.contains('hidden')) document.getElementById('global-search').focus();
+    }
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      const iconElement = document.querySelector('#mobile-menu-btn i');
+      menu.classList.toggle('hidden');
+      if (menu.classList.contains('hidden')) iconElement.setAttribute('data-lucide', 'menu');
+      else iconElement.setAttribute('data-lucide', 'x');
+      lucide.createIcons();
+    }
+
+    // --- RENDERING ---
+    function renderBookCard(book) {
+      return `
+        <div class="bg-white p-4 rounded-xl shadow-lg hover:shadow-xl transition-transform duration-300 transform hover:-translate-y-1 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="h-48 bg-gray-200 rounded-md flex items-center justify-center overflow-hidden">
+              <i data-lucide="book-open" class="w-12 h-12 text-gray-400"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-900 truncate">${book.title}</h3>
+            <p class="text-sm text-gray-500">${book.author}</p>
+            <p class="text-xs font-medium primary-text">${book.category}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-gray-100 flex justify-between items-center">
+            <span class="text-xl font-bold text-gray-800">$${book.price.toFixed(2)}</span>
+            <div class="flex items-center space-x-2">
+              <button onclick="router.navigate('details', {bookId: ${book.id}})" class="px-3 py-1 bg-teal-500 text-white text-sm font-medium rounded-lg hover:bg-teal-600 transition duration-150 shadow-md">View</button>
+              <button onclick="addToCart(${book.id})" class="px-3 py-1 bg-gray-200 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-300 transition duration-150">Add</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHomePage() {
+      const searchEl = document.getElementById('global-search');
+      const searchTerm = searchEl ? searchEl.value.toLowerCase() : '';
+      const filteredBooks = MOCK_BOOKS.filter(book =>
+        book.title.toLowerCase().includes(searchTerm) ||
+        book.author.toLowerCase().includes(searchTerm) ||
+        book.category.toLowerCase().includes(searchTerm)
+      );
+      const categories = [...new Set(MOCK_BOOKS.map(b => b.category))];
+
+      let html = `
+        <section class="text-center py-16 primary-color rounded-xl shadow-xl mb-12 text-white">
+          <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight mb-4">Discover, Buy & Read eBooks Instantly</h1>
+          <p class="text-xl font-light opacity-90">The minimal and modern digital library at your fingertips.</p>
+        </section>`;
+
+      html += `
+        <section class="mb-12">
+          <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-teal-500 inline-block pb-1">Featured Reads</h2>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            ${MOCK_BOOKS.slice(0, 4).map(renderBookCard).join('')}
+          </div>
+        </section>`;
+
+      html += `
+        <section class="mb-12">
+          <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-teal-500 inline-block pb-1">Browse Categories</h2>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            ${categories.map(cat => `
+              <div onclick="document.getElementById('global-search').value='${cat}'; renderHomePage(); toggleSearch();" class="bg-white p-6 rounded-xl shadow-md border-2 border-gray-100 hover:border-teal-500 transition duration-300 text-center cursor-pointer">
+                <i data-lucide="${cat === 'Programming' ? 'code' : cat === 'Novel' ? 'feather' : 'sparkles'}" class="w-8 h-8 primary-text mx-auto mb-3"></i>
+                <h3 class="text-lg font-semibold text-gray-800">${cat}</h3>
+              </div>`).join('')}
+          </div>
+        </section>`;
+
+      html += `
+        <section>
+          <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-teal-500 inline-block pb-1">${searchTerm ? 'Search Results' : 'All Books'}</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+            ${filteredBooks.length > 0 ? filteredBooks.map(renderBookCard).join('') : `<div class="col-span-full text-center py-12 text-gray-500 text-xl"><i data-lucide="frown" class="w-8 h-8 mx-auto mb-2"></i> No books found matching "${searchTerm}".</div>`}
+          </div>
+        </section>`;
+
+      document.getElementById('app-content').innerHTML = html;
+    }
+
+    function renderBookDetailsPage(bookId) {
+      const book = MOCK_BOOKS.find(b => b.id === bookId);
+      if (!book) return router.navigate('home');
+      const inCart = getCart().some(item => item.id === bookId);
+
+      document.getElementById('app-content').innerHTML = `
+        <section class="bg-white p-6 md:p-10 rounded-xl shadow-2xl">
+          <div class="flex flex-col md:flex-row gap-8">
+            <div class="md:w-1/3 flex-shrink-0">
+              <div class="w-full aspect-[2/3] bg-gray-200 rounded-lg shadow-2xl flex items-center justify-center overflow-hidden">
+                <i data-lucide="book-open" class="w-20 h-20 text-gray-400"></i>
+              </div>
+              <div class="mt-4 text-center">
+                <span class="text-3xl font-extrabold primary-text">$${book.price.toFixed(2)}</span>
+              </div>
+            </div>
+            <div class="md:w-2/3 space-y-6">
+              <div class="space-y-2">
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-900">${book.title}</h1>
+                <p class="text-xl text-gray-600">by ${book.author}</p>
+                <div class="flex items-center space-x-2 text-yellow-500">
+                  <i data-lucide="star" class="w-5 h-5 fill-yellow-400"></i>
+                  <span class="text-gray-700 font-semibold">${book.rating} / 5.0</span>
+                </div>
+                <span class="inline-block px-3 py-1 text-sm font-medium primary-color text-white rounded-full">${book.category}</span>
+              </div>
+
+              <div class="space-y-4">
+                <h3 class="text-2xl font-semibold text-gray-800 border-b pb-2">Description</h3>
+                <p class="text-gray-700 leading-relaxed">${book.description}</p>
+                <p class="text-sm text-gray-500 italic">Digital eBook (PDF). Instant download available after purchase.</p>
+              </div>
+
+              <div class="flex flex-col md:flex-row gap-3">
+                <button onclick="handlePurchase(${book.id})" class="w-full md:w-auto px-8 py-3 text-lg font-semibold rounded-xl transition duration-300 shadow-lg primary-color text-white hover:bg-teal-700">
+                  <i data-lucide="shopping-bag" class="w-5 h-5 inline mr-2"></i> Buy Now $${book.price.toFixed(2)}
+                </button>
+
+                <button onclick="addToCart(${book.id})" ${inCart ? 'disabled' : ''} class="w-full md:w-auto px-8 py-3 text-lg font-semibold rounded-xl transition duration-300 shadow-lg ${inCart ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'}">
+                  Add to Cart
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCheckoutPage() {
+      const cart = getCart();
+      const total = cart.reduce((sum, item) => sum + item.price, 0);
+
+      let cartItemsHtml = '';
+      if (cart.length === 0) {
+        cartItemsHtml = `<div class="text-center py-12 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50"><i data-lucide="frown" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i><h3 class="text-xl font-semibold text-gray-700">Your cart is empty!</h3><p class="text-gray-500">Find something great on the <a href="#" onclick="router.navigate('home')" class="primary-text font-medium hover:underline">Home Page</a>.</p></div>`;
+      } else {
+        cartItemsHtml = cart.map(item => `
+          <div class="flex items-center justify-between border-b border-gray-100 py-4 last:border-b-0">
+            <div class="flex items-center space-x-4">
+              <div class="w-12 h-16 bg-gray-200 rounded-md flex-shrink-0"></div>
+              <div>
+                <h4 class="font-semibold text-gray-800">${item.title}</h4>
+                <p class="text-sm text-gray-500">by ${item.author}</p>
+              </div>
+            </div>
+            <div class="flex items-center space-x-6">
+              <span class="font-medium text-gray-700">$${item.price.toFixed(2)}</span>
+              <button onclick="removeFromCart(${item.id})" class="text-red-500 hover:text-red-700 transition duration-150 p-1 rounded-full bg-red-100">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('app-content').innerHTML = `
+        <section class="max-w-4xl mx-auto bg-white p-6 md:p-10 rounded-xl shadow-2xl space-y-8">
+          <h1 class="text-4xl font-bold text-gray-800 border-b pb-4">Secure Checkout</h1>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 space-y-6">
+              <h2 class="text-2xl font-semibold text-gray-700 flex items-center"><i data-lucide="list-shopping-cart" class="w-6 h-6 mr-2 primary-text"></i>Your Order (${cart.length} ${cart.length === 1 ? 'Item' : 'Items'})</h2>
+              <div class="divide-y divide-gray-100">${cartItemsHtml}</div>
+            </div>
+
+            <div class="lg:col-span-1 bg-gray-50 p-6 rounded-xl shadow-inner space-y-6 sticky top-20 h-fit">
+              <h2 class="text-2xl font-semibold text-gray-700 border-b pb-3">Order Total</h2>
+              <div class="space-y-2">
+                <div class="flex justify-between text-gray-600"><span>Subtotal:</span><span>$${total.toFixed(2)}</span></div>
+                <div class="flex justify-between text-gray-600"><span>Tax (0% for eBooks):</span><span>$0.00</span></div>
+                <div class="flex justify-between font-bold text-2xl pt-4 border-t border-gray-200"><span>TOTAL:</span><span class="primary-text">$${total.toFixed(2)}</span></div>
+              </div>
+
+              <button ${cart.length === 0 ? 'disabled' : ''} onclick="initiateRazorpayPayment(${total})" class="w-full px-8 py-3 text-lg font-semibold rounded-xl transition duration-300 shadow-lg ${cart.length === 0 ? 'bg-gray-400 cursor-not-allowed' : 'primary-color text-white hover:bg-teal-700'}">Proceed to Payment</button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSuccessPage(paymentDetails) {
+      // paymentDetails is optional; used when real payment returns info
+      const purchased = getCart();
+      document.getElementById('app-content').innerHTML = `
+        <section class="max-w-xl mx-auto text-center py-20 bg-white p-8 rounded-xl shadow-2xl">
+          <i data-lucide="check-circle" class="w-20 h-20 text-green-500 mx-auto mb-6"></i>
+          <h1 class="text-4xl font-bold text-gray-800 mb-3">Payment Successful!</h1>
+          <p class="text-xl text-gray-600 mb-8">Your purchase is complete. Thank you for shopping with us.</p>
+
+          <h2 class="text-2xl font-semibold text-gray-700 mb-4">Your Downloads:</h2>
+          <div class="space-y-3 mb-8">
+            ${purchased.map(item => `
+              <a href="#" onclick="downloadEbookById(${item.id})" class="block w-full px-6 py-3 bg-teal-500 text-white font-semibold rounded-lg hover:bg-teal-600 transition duration-150 shadow-md flex items-center justify-center space-x-2">
+                <i data-lucide="download" class="w-5 h-5"></i>
+                <span>Download: ${item.title} (PDF)</span>
+              </a>
+            `).join('')}
+          </div>
+
+          <p class="text-sm text-gray-500">Receipt: ${paymentDetails ? JSON.stringify(paymentDetails) : 'Simulated (no server).'} </p>
+
+          <button onclick="router.navigate('home'); clearCart();" class="mt-8 px-6 py-2 bg-gray-200 text-gray-800 font-medium rounded-lg hover:bg-gray-300 transition duration-150">Continue Shopping</button>
+        </section>
+      `;
+      lucide.createIcons();
+    }
+
+    // --- PAYMENT: Frontend calls backend to create order, then opens Razorpay ---
+    async function initiateRazorpayPayment(amount) {
+      if (amount <= 0) { showToast("Cannot process payment for $0.00."); return; }
+
+      // Try to create order on backend (secure). Backend should return { orderId, amount, currency }
+      try {
+        const response = await fetch(CREATE_ORDER_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: Math.round(amount * 100) }) // pass amount in cents/paisa
+        });
+
+        if (!response.ok) throw new Error('Server error creating order');
+
+        const data = await response.json();
+        // data expected: { orderId: "order_XXXX", amount: 2999, currency: "USD" }
+        if (data && data.orderId) {
+          openRazorpayCheckout(data.orderId, data.amount, data.currency);
+        } else {
+          throw new Error('Invalid order response from server');
+        }
+      } catch (err) {
+        // Fallback: open a client-only mock checkout (useful for dev without backend)
+        console.warn('Order creation failed or no backend available:', err);
+        showToast('Server order creation failed — using demo checkout (no real charge).');
+        // Single-order client-side demo (works with test/public key but not recommended for production)
+        openRazorpayCheckout(null, Math.round(amount * 100), 'USD', true);
+      }
+    }
+
+    function openRazorpayCheckout(orderId, amountInPaisa, currency = 'USD', demo = false) {
+      const cart = getCart();
+      const name = 'Modern eBook Store';
+      const description = demo ? 'Demo Purchase (no server)' : 'Purchase of eBooks';
+      const options = {
+        key: RAZORPAY_KEY,
+        amount: amountInPaisa,
+        currency,
+        name,
+        description,
+        order_id: orderId || undefined,
+        image: "https://placehold.co/100x100/0d9488/ffffff?text=eB",
+        handler: function (response) {
+          // Payment successful — 'response' contains payment_id, order_id (if server created) and signature (if server validated)
+          console.log("Payment handler:", response);
+          // Optionally, POST payment verification to your server to capture & verify signature.
+          // For now, we navigate to success page and show downloads.
+          router.navigate('success');
+          // Keep cart until user clicks 'Continue Shopping' (as before) so they can download.
+          // You can also clearCart() here if you want.
+        },
+        prefill: { name: "Customer", email: "customer@example.com", contact: "9999999999" },
+        notes: { address: "Digital Delivery" },
+        theme: { color: "#0D9488" },
+        modal: { ondismiss: function() { showToast('Payment window closed.'); } }
+      };
+
+      if (demo) {
+        // demo: show a message and simulate success after small delay
+        const rzp = new Razorpay(options);
+        rzp.open();
+        return;
+      }
+
+      const rzp = new Razorpay(options);
+      rzp.open();
+    }
+
+    // --- Simulated / local download helper ---
+    function downloadEbookById(id) {
+      const book = MOCK_BOOKS.find(b => b.id === id);
+      if (!book) { showToast('Book not found'); return; }
+      if (book.pdfurl && book.pdfurl.trim()) {
+        // If you host real PDFs on the server/public folder, just open link
+        window.open(book.pdfurl, '_blank');
+        showToast(`Opening "${book.title}" PDF...`);
+      } else {
+        // Simulated PDF (dummy blob)
+        const dummyContent = `This is a dummy PDF file for the book: ${book.title}. Thank you for your purchase!`;
+        const blob = new Blob([dummyContent], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `${book.title.replace(/\s/g, '_')}_eBook.pdf`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast(`Downloading "${book.title}"... (Simulated PDF)`);
+      }
+    }
+
+    // --- MAIN RENDER LOOP ---
+    function renderApp() {
+      const contentEl = document.getElementById('app-content');
+      if (!contentEl) return;
+      switch (appState.currentView) {
+        case 'home': renderHomePage(); break;
+        case 'details': renderBookDetailsPage(appState.selectedBookId); break;
+        case 'checkout': renderCheckoutPage(); break;
+        case 'success': renderSuccessPage(); break;
+        default: renderHomePage();
+      }
+      lucide.createIcons();
+    }
+
+    // Initialize app
+    window.onload = function() { updateCartUI(); renderApp(); };
+  </script>
+</body>
+</html>
